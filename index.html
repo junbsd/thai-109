@@ -1,0 +1,2438 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>마사지샵 관리</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Bebas+Neue&display=swap');
+
+  :root {
+    --bg: #0f0f14;
+    --surface: #1a1a24;
+    --surface2: #22222f;
+    --surface3: #2a2a3a;
+    --accent: #c8a96e;
+    --accent2: #e8c98e;
+    --accent-soft: rgba(200,169,110,0.12);
+    --text: #f0ede8;
+    --text-dim: #8a8790;
+    --text-muted: #555468;
+    --success: #5dba8a;
+    --danger: #e05c6a;
+    --info: #5b9bd5;
+    --warning: #e0a85c;
+    --border: rgba(200,169,110,0.2);
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Noto Sans KR', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+    overflow-x: hidden;
+  }
+
+  /* ─── NAV ─── */
+  .top-nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 56px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-brand {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 22px;
+    letter-spacing: 2px;
+    color: var(--accent);
+  }
+  .nav-date {
+    font-size: 12px;
+    color: var(--text-dim);
+    text-align: right;
+    line-height: 1.4;
+  }
+  .nav-date strong { color: var(--accent); font-size: 14px; display: block; }
+
+  /* ─── TABS ─── */
+  .tabs {
+    display: flex;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+    position: sticky;
+    top: 56px;
+    z-index: 99;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn {
+    flex: 0 0 auto;
+    padding: 12px 18px;
+    background: none;
+    border: none;
+    color: var(--text-dim);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* ─── PAGES ─── */
+  .page { display: none; padding: 16px; padding-bottom: 80px; }
+  .page.active { display: block; }
+
+  /* ─── SECTION HEADERS ─── */
+  .section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .section-title {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .section-title::before {
+    content: '';
+    width: 3px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+
+  /* ─── CARDS ─── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 12px;
+  }
+  .card-sm {
+    background: var(--surface2);
+    border: 1px solid rgba(200,169,110,0.1);
+    border-radius: var(--radius-sm);
+    padding: 12px;
+  }
+
+  /* ─── ROOM GRID ─── */
+  .room-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+  .room-card {
+    background: #18181f;
+    border: 1.5px solid rgba(255,255,255,0.07);
+    border-radius: var(--radius);
+    padding: 14px 10px 12px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.22s;
+    position: relative;
+    min-height: 110px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .room-card:active { transform: scale(0.96); }
+
+  /* 빈방 */
+  .room-card.empty {
+    background: #18181f;
+    border-color: rgba(255,255,255,0.07);
+    opacity: 0.72;
+  }
+  .room-card.empty .room-num { color: #44424e; }
+  .room-card.empty .room-badge { background: rgba(80,80,100,0.25); color: #555468; }
+
+  /* 진행중 */
+  .room-card.occupied {
+    background: linear-gradient(145deg, #1e2018, #1a2416);
+    border: 2px solid var(--success);
+    box-shadow: 0 0 18px rgba(93,186,138,0.25), inset 0 0 30px rgba(93,186,138,0.04);
+  }
+  .room-card.occupied .room-num { color: #fff; font-size: 32px; }
+  .room-card.occupied .room-badge { background: rgba(93,186,138,0.2); color: var(--success); }
+
+  .room-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 30px;
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+  .room-name-label { font-size: 10px; color: var(--text-muted); margin-bottom: 6px; }
+  .room-badge {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 4px;
+  }
+  .room-info { font-size: 10px; color: var(--accent); margin-top: 5px; line-height: 1.5; }
+
+  /* 상태 불빛 (우상단) */
+  .room-status-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    position: absolute;
+    top: 10px; right: 10px;
+    background: #333340;
+    box-shadow: none;
+  }
+  .room-card.occupied .room-status-dot {
+    background: var(--success);
+    box-shadow: 0 0 0 3px rgba(93,186,138,0.25), 0 0 10px rgba(93,186,138,0.5);
+    animation: pulse-dot 1.8s ease-in-out infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { box-shadow: 0 0 0 3px rgba(93,186,138,0.25), 0 0 10px rgba(93,186,138,0.5); }
+    50% { box-shadow: 0 0 0 6px rgba(93,186,138,0.15), 0 0 18px rgba(93,186,138,0.7); }
+  }
+
+  /* 진행중 카드 빛나는 테두리 애니메이션 */
+  .room-card.occupied::after {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    border-radius: var(--radius);
+    background: linear-gradient(135deg, rgba(93,186,138,0.3), transparent, rgba(93,186,138,0.15));
+    pointer-events: none;
+    animation: shimmer-border 3s linear infinite;
+  }
+  @keyframes shimmer-border {
+    0% { opacity: 0.5; }
+    50% { opacity: 1; }
+    100% { opacity: 0.5; }
+  }
+
+  /* ─── SUMMARY STATS ─── */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    text-align: center;
+  }
+  .stat-label { font-size: 11px; color: var(--text-dim); margin-bottom: 4px; }
+  .stat-value { font-size: 20px; font-weight: 700; color: var(--accent); }
+  .stat-value.green { color: var(--success); }
+  .stat-value.blue { color: var(--info); }
+
+  /* ─── PAYMENT BREAKDOWN ─── */
+  .pay-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+  }
+  .pay-item {
+    background: var(--surface3);
+    border-radius: var(--radius-sm);
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .pay-type { font-size: 11px; color: var(--text-dim); }
+  .pay-amount { font-size: 15px; font-weight: 700; color: var(--text); }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 18px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-primary { background: var(--accent); color: #0f0f14; }
+  .btn-primary:active { background: var(--accent2); }
+  .btn-danger { background: rgba(224,92,106,0.15); color: var(--danger); border: 1px solid rgba(224,92,106,0.3); }
+  .btn-ghost { background: var(--surface3); color: var(--text); }
+  .btn-success { background: rgba(93,186,138,0.15); color: var(--success); border: 1px solid rgba(93,186,138,0.3); }
+  .btn-sm { padding: 6px 12px; font-size: 12px; }
+  .btn-full { width: 100%; }
+
+  /* ─── FORMS ─── */
+  .form-group { margin-bottom: 14px; }
+  .form-label { font-size: 12px; color: var(--text-dim); margin-bottom: 6px; display: block; font-weight: 500; }
+  .form-control {
+    width: 100%;
+    background: var(--surface3);
+    border: 1px solid rgba(200,169,110,0.2);
+    border-radius: var(--radius-sm);
+    padding: 11px 14px;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .form-control:focus { border-color: var(--accent); }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  /* ─── PILL SELECTORS ─── */
+  .pill-group { display: flex; flex-wrap: wrap; gap: 8px; }
+  .pill {
+    padding: 7px 14px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    background: var(--surface3);
+    color: var(--text-dim);
+    font-size: 12px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .pill.selected {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* ─── MODAL ─── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 200;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 20px 36px;
+    width: 100%;
+    max-height: 92vh;
+    overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-handle {
+    width: 40px; height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    margin: 0 auto 18px;
+  }
+  .modal-title {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 18px;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .modal-close { background: none; border: none; color: var(--text-dim); font-size: 22px; cursor: pointer; padding: 0; }
+
+  /* ─── LIST ITEMS ─── */
+  .record-list { display: flex; flex-direction: column; gap: 10px; }
+  .record-item {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 14px;
+    position: relative;
+  }
+  .record-item.checkout { opacity: 0.6; }
+  .record-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .record-room {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 20px;
+    color: var(--accent);
+  }
+  .record-actions { display: flex; gap: 6px; }
+  .record-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .record-field { font-size: 12px; }
+  .record-field .lbl { color: var(--text-dim); }
+  .record-field .val { color: var(--text); font-weight: 500; }
+  .record-amount {
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--success);
+    text-align: right;
+  }
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 10px;
+    font-size: 10px;
+    font-weight: 700;
+  }
+  .tag-cash { background: rgba(93,186,138,0.2); color: var(--success); }
+  .tag-card { background: rgba(91,155,213,0.2); color: var(--info); }
+  .tag-transfer { background: rgba(224,168,92,0.2); color: var(--warning); }
+  .tag-app { background: rgba(180,100,220,0.2); color: #c878e8; }
+  .tag-active { background: rgba(93,186,138,0.15); color: var(--success); }
+  .tag-done { background: rgba(100,100,120,0.3); color: var(--text-dim); }
+
+  /* ─── STAFF PERIOD TABS ─── */
+  .staff-period-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .staff-period-btn {
+    flex: 1;
+    padding: 9px 0;
+    border-radius: var(--radius-sm);
+    border: 1.5px solid rgba(200,169,110,0.2);
+    background: var(--surface2);
+    color: var(--text-dim);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.18s;
+  }
+  .staff-period-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .staff-period-btn:active { transform: scale(0.96); }
+
+  /* ─── COMMISSION TABLE ─── */
+  .comm-table { width: 100%; border-collapse: collapse; }
+  .comm-table th, .comm-table td {
+    padding: 10px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+  .comm-table th { color: var(--text-dim); font-weight: 500; font-size: 11px; }
+  .comm-table td { color: var(--text); }
+  .comm-table .amount { text-align: right; font-weight: 700; color: var(--accent); }
+  .staff-bar-wrap {
+    height: 4px;
+    background: var(--surface3);
+    border-radius: 2px;
+    margin-top: 4px;
+    overflow: hidden;
+  }
+  .staff-bar-fill {
+    height: 4px;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 2px;
+    transition: width 0.5s ease;
+  }
+
+  /* ─── DATE NAV ─── */
+  .date-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    margin-bottom: 14px;
+  }
+  .date-nav-btn {
+    background: none;
+    border: none;
+    color: var(--accent);
+    font-size: 20px;
+    cursor: pointer;
+    padding: 4px 10px;
+  }
+  .date-nav-label { font-size: 15px; font-weight: 700; color: var(--text); }
+
+  /* ─── SETTINGS ─── */
+  .setting-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .setting-label { font-size: 14px; color: var(--text); }
+  .setting-sub { font-size: 12px; color: var(--text-dim); margin-top: 2px; }
+
+  /* ─── WEEKLY/MONTHLY ─── */
+  .chart-bar-wrap { display: flex; flex-direction: column; gap: 8px; }
+  .chart-bar-item { }
+  .chart-bar-label { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+  .chart-bar-label .name { color: var(--text-dim); }
+  .chart-bar-label .val { color: var(--accent); font-weight: 700; }
+  .chart-bar-bg { background: var(--surface3); border-radius: 4px; height: 8px; }
+  .chart-bar-fill { height: 8px; border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 0.6s ease; }
+
+  /* ─── PAY FILTER ─── */
+  .pay-filter-wrap {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .pay-filter-btn {
+    background: var(--surface2);
+    border: 1.5px solid rgba(200,169,110,0.15);
+    border-radius: var(--radius-sm);
+    padding: 9px 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: all 0.18s;
+    font-family: 'Noto Sans KR', sans-serif;
+  }
+  .pay-filter-btn:active { transform: scale(0.95); }
+  .pay-filter-btn.active {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+  }
+  .pf-label {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+  }
+  .pay-filter-btn.active .pf-label { color: var(--accent); }
+  .pf-amount {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+  .pay-filter-btn.active .pf-amount { color: var(--accent2); }
+
+  /* 필터 현금 색상 */
+  .pay-filter-btn[data-pay="현금"].active { border-color: var(--success); background: rgba(93,186,138,0.1); }
+  .pay-filter-btn[data-pay="현금"].active .pf-label { color: var(--success); }
+  .pay-filter-btn[data-pay="현금"].active .pf-amount { color: var(--success); }
+  .pay-filter-btn[data-pay="카드"].active { border-color: var(--info); background: rgba(91,155,213,0.1); }
+  .pay-filter-btn[data-pay="카드"].active .pf-label { color: var(--info); }
+  .pay-filter-btn[data-pay="카드"].active .pf-amount { color: var(--info); }
+  .pay-filter-btn[data-pay="계좌이체"].active { border-color: var(--warning); background: rgba(224,168,92,0.1); }
+  .pay-filter-btn[data-pay="계좌이체"].active .pf-label { color: var(--warning); }
+  .pay-filter-btn[data-pay="계좌이체"].active .pf-amount { color: var(--warning); }
+  .pay-filter-btn[data-pay="마통"].active { border-color: #c878e8; background: rgba(180,100,220,0.1); }
+  .pay-filter-btn[data-pay="마통"].active .pf-label { color: #c878e8; }
+  .pay-filter-btn[data-pay="마통"].active .pf-amount { color: #c878e8; }
+
+  .record-filter-info {
+    font-size: 12px;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    padding: 0 2px;
+    min-height: 18px;
+  }
+
+  /* ─── EMPTY STATE ─── */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text-muted);
+  }
+  .empty-state .icon { font-size: 40px; margin-bottom: 12px; }
+  .empty-state p { font-size: 14px; }
+
+  /* ─── TOAST ─── */
+  .toast {
+    position: fixed;
+    bottom: 90px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 20px;
+    font-size: 13px;
+    color: var(--text);
+    z-index: 999;
+    opacity: 0;
+    transition: all 0.3s;
+    white-space: nowrap;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ─── BOTTOM FAB ─── */
+  .fab {
+    position: fixed;
+    bottom: 24px;
+    right: 20px;
+    width: 56px; height: 56px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #0f0f14;
+    font-size: 26px;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 20px rgba(200,169,110,0.4);
+    z-index: 90;
+    transition: transform 0.2s;
+  }
+  .fab:active { transform: scale(0.93); }
+
+  .memo-inline-wrap {
+    margin-top: 10px;
+  }
+  .memo-inline-input {
+    width: 100%;
+    background: var(--surface3);
+    border: 1px solid rgba(200,169,110,0.25);
+    border-radius: var(--radius-sm);
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: 'Noto Sans KR', sans-serif;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+  }
+  .memo-inline-input:focus {
+    border-color: var(--accent);
+    background: rgba(200,169,110,0.05);
+  }
+  .memo-inline-input::placeholder { color: var(--text-muted); }
+
+  .record-memo {
+    margin-top: 8px;
+    padding: 7px 10px;
+    background: var(--surface3);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 12px;
+    color: var(--text-dim);
+    line-height: 1.4;
+    font-style: italic;
+  }
+  .record-memo::before {
+    content: '📝 ';
+    font-style: normal;
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+  select.form-control option { background: #1a1a24; }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--surface3); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<!-- TOP NAV -->
+<div class="top-nav">
+  <div class="nav-brand">✦ MASSAGE</div>
+  <div class="nav-date">
+    <strong id="navDateStr"></strong>
+    <span id="navTimeStr"></span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab-btn active" data-tab="today">오늘</button>
+  <button class="tab-btn" data-tab="records">기록</button>
+  <button class="tab-btn" data-tab="stats">통계</button>
+  <button class="tab-btn" data-tab="settings">설정</button>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE: TODAY
+═══════════════════════════════════════ -->
+<div class="page active" id="page-today">
+
+  <!-- Room Grid -->
+  <div class="section-header">
+    <div class="section-title">방 현황</div>
+    <button class="btn btn-primary btn-sm" onclick="openAddModal()">+ 입실</button>
+  </div>
+  <div class="room-grid" id="roomGrid"></div>
+
+  <!-- Today Summary -->
+  <div class="section-header"><div class="section-title">오늘 매출</div></div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">총 매출</div>
+      <div class="stat-value" id="todayTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">건수</div>
+      <div class="stat-value green" id="todayCount">0</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="pay-grid" id="todayPayGrid"></div>
+  </div>
+
+  <!-- Commission Today -->
+  <div class="section-header"><div class="section-title">관리사 커미션</div></div>
+  <div class="card">
+    <table class="comm-table" id="todayCommTable"></table>
+  </div>
+
+  <!-- Today Records -->
+  <div class="section-header">
+    <div class="section-title">오늘 기록</div>
+  </div>
+  <div class="record-list" id="todayRecordList"></div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE: RECORDS (날짜별)
+═══════════════════════════════════════ -->
+<div class="page" id="page-records">
+  <div class="date-nav">
+    <button class="date-nav-btn" onclick="changeRecordDate(-1)">‹</button>
+    <div>
+      <div class="date-nav-label" id="recordDateLabel"></div>
+    </div>
+    <button class="date-nav-btn" onclick="changeRecordDate(1)">›</button>
+  </div>
+
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-label">총 매출</div>
+      <div class="stat-value" id="recordTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">건수</div>
+      <div class="stat-value green" id="recordCount">0</div>
+    </div>
+  </div>
+
+  <!-- 결제수단 필터 -->
+  <div class="pay-filter-wrap">
+    <button class="pay-filter-btn active" data-pay="전체" onclick="setPayFilter(this)">
+      <span class="pf-label">전체</span>
+      <span class="pf-amount" id="pf-전체">0원</span>
+    </button>
+    <button class="pay-filter-btn" data-pay="현금" onclick="setPayFilter(this)">
+      <span class="pf-label">현금</span>
+      <span class="pf-amount" id="pf-현금">0원</span>
+    </button>
+    <button class="pay-filter-btn" data-pay="카드" onclick="setPayFilter(this)">
+      <span class="pf-label">카드</span>
+      <span class="pf-amount" id="pf-카드">0원</span>
+    </button>
+    <button class="pay-filter-btn" data-pay="계좌이체" onclick="setPayFilter(this)">
+      <span class="pf-label">계좌</span>
+      <span class="pf-amount" id="pf-계좌이체">0원</span>
+    </button>
+    <button class="pay-filter-btn" data-pay="마통" onclick="setPayFilter(this)">
+      <span class="pf-label">마통</span>
+      <span class="pf-amount" id="pf-마통">0원</span>
+    </button>
+  </div>
+
+  <div class="record-filter-info" id="recordFilterInfo"></div>
+  <div class="record-list" id="recordList"></div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE: STATS
+═══════════════════════════════════════ -->
+<div class="page" id="page-stats">
+  <div class="tabs" style="position:relative;top:0;margin:-16px -16px 16px;border-top:1px solid var(--border)">
+    <button class="tab-btn active" data-stab="weekly" id="stab-weekly">주간</button>
+    <button class="tab-btn" data-stab="monthly" id="stab-monthly">월간</button>
+    <button class="tab-btn" data-stab="massage" id="stab-massage">종류별</button>
+    <button class="tab-btn" data-stab="staff" id="stab-staff">관리사별</button>
+  </div>
+
+  <div id="stat-weekly" class="stat-section">
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeWeek(-1)">‹</button>
+      <div class="date-nav-label" id="weekLabel"></div>
+      <button class="date-nav-btn" onclick="changeWeek(1)">›</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">주간 매출</div>
+        <div class="stat-value" id="weekTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">주간 건수</div>
+        <div class="stat-value green" id="weekCount">0</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="margin-bottom:14px;font-size:13px">요일별 매출</div>
+      <div class="chart-bar-wrap" id="weekChart"></div>
+    </div>
+  </div>
+
+  <div id="stat-monthly" class="stat-section" style="display:none">
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeMonth(-1)">‹</button>
+      <div class="date-nav-label" id="monthLabel"></div>
+      <button class="date-nav-btn" onclick="changeMonth(1)">›</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">월간 매출</div>
+        <div class="stat-value" id="monthTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">월간 건수</div>
+        <div class="stat-value green" id="monthCount">0</div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="pay-grid" id="monthPayGrid"></div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="section-title" style="margin-bottom:14px;font-size:13px">주차별 매출</div>
+      <div class="chart-bar-wrap" id="monthChart"></div>
+    </div>
+  </div>
+
+  <div id="stat-massage" class="stat-section" style="display:none">
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeMassageStatMonth(-1)">‹</button>
+      <div class="date-nav-label" id="massageStatLabel"></div>
+      <button class="date-nav-btn" onclick="changeMassageStatMonth(1)">›</button>
+    </div>
+    <div class="card"><div class="chart-bar-wrap" id="massageChart"></div></div>
+  </div>
+
+  <div id="stat-staff" class="stat-section" style="display:none">
+
+    <!-- 일별/주간/월간 서브탭 -->
+    <div class="staff-period-tabs">
+      <button class="staff-period-btn active" data-period="daily" onclick="setStaffPeriod(this)">일별</button>
+      <button class="staff-period-btn" data-period="weekly" onclick="setStaffPeriod(this)">주간</button>
+      <button class="staff-period-btn" data-period="monthly" onclick="setStaffPeriod(this)">월간</button>
+    </div>
+
+    <div class="date-nav">
+      <button class="date-nav-btn" onclick="changeStaffNav(-1)">‹</button>
+      <div class="date-nav-label" id="staffStatLabel"></div>
+      <button class="date-nav-btn" onclick="changeStaffNav(1)">›</button>
+    </div>
+
+    <!-- 합계 -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label" id="staffStatPeriodLabel">기간 매출</div>
+        <div class="stat-value" id="staffStatTotal">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">기간 건수</div>
+        <div class="stat-value green" id="staffStatCount">0</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <table class="comm-table" id="staffStatTable"></table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     PAGE: SETTINGS
+═══════════════════════════════════════ -->
+<div class="page" id="page-settings">
+
+  <!-- Rooms -->
+  <div class="section-header">
+    <div class="section-title">방 관리</div>
+    <button class="btn btn-primary btn-sm" onclick="addRoom()">+ 추가</button>
+  </div>
+  <div class="card" id="roomSettingList"></div>
+
+  <!-- Staff -->
+  <div class="section-header" style="margin-top:16px">
+    <div class="section-title">관리사 관리</div>
+    <button class="btn btn-primary btn-sm" onclick="addStaff()">+ 추가</button>
+  </div>
+  <div class="card" id="staffSettingList"></div>
+
+  <!-- Massage Types -->
+  <div class="section-header" style="margin-top:16px">
+    <div class="section-title">마사지 종류 & 가격</div>
+    <button class="btn btn-primary btn-sm" onclick="addMassageType()">+ 추가</button>
+  </div>
+  <div class="card" id="massageSettingList"></div>
+
+  <!-- Data -->
+  <div class="section-header" style="margin-top:16px">
+    <div class="section-title">데이터 관리</div>
+  </div>
+  <div class="card">
+    <div class="setting-item">
+      <div>
+        <div class="setting-label">JSON 백업</div>
+        <div class="setting-sub">전체 데이터 JSON으로 저장</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="exportData()">💾 백업</button>
+    </div>
+    <div class="setting-item">
+      <div>
+        <div class="setting-label">엑셀 내보내기</div>
+        <div class="setting-sub">기록을 .xlsx 파일로 저장</div>
+      </div>
+      <button class="btn btn-ghost btn-sm" onclick="showExcelExportModal()" style="background:rgba(93,186,138,0.15);color:var(--success);border:1px solid rgba(93,186,138,0.3);">📊 엑셀</button>
+    </div>
+    <div class="setting-item">
+      <div>
+        <div class="setting-label">데이터 복원</div>
+        <div class="setting-sub">JSON 백업 파일에서 불러오기</div>
+      </div>
+      <button class="btn btn-success btn-sm" onclick="document.getElementById('restoreFile').click()">📂 복원</button>
+    </div>
+    <input type="file" id="restoreFile" accept=".json" style="display:none" onchange="importData(event)">
+    <div class="setting-item" style="border-bottom:none">
+      <div>
+        <div class="setting-label" style="color:var(--danger)">전체 데이터 초기화</div>
+        <div class="setting-sub">모든 기록이 삭제됩니다</div>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="resetAllData()">초기화</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════
+     MODAL: 입실 / 수정
+═══════════════════════════════════════ -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">
+      <span id="modalTitle">입실 등록</span>
+      <button class="modal-close" onclick="closeModal('addModal')">×</button>
+    </div>
+
+    <input type="hidden" id="editId">
+
+    <div class="form-group">
+      <label class="form-label">방 번호</label>
+      <div class="pill-group" id="roomPills"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">마사지 종류</label>
+      <div class="pill-group" id="massagePills"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">시간</label>
+      <div class="pill-group" id="timePills"></div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">입실 시간</label>
+        <input type="time" class="form-control" id="checkIn" onchange="autoSetCheckout()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">퇴실 시간 (자동)</label>
+        <input type="time" class="form-control" id="checkOut">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">관리사</label>
+      <div class="pill-group" id="staffPills"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">결제 방법</label>
+      <div class="pill-group" id="payPills">
+        <div class="pill" data-val="현금" onclick="selectPill(this,'pay')">현금</div>
+        <div class="pill" data-val="카드" onclick="selectPill(this,'pay')">카드</div>
+        <div class="pill" data-val="계좌이체" onclick="selectPill(this,'pay')">계좌이체</div>
+        <div class="pill" data-val="마통" onclick="selectPill(this,'pay')">마통(앱)</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">경로</label>
+      <div class="pill-group" id="routePills">
+        <div class="pill" data-val="무전" onclick="selectPill(this,'route')">무전</div>
+        <div class="pill" data-val="뚜벅이" onclick="selectPill(this,'route')">뚜벅이</div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">금액</label>
+      <input type="number" class="form-control" id="amount" placeholder="자동 입력됩니다" step="1000">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">날짜</label>
+      <input type="date" class="form-control" id="recordDate">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">메모 <span style="color:var(--text-muted);font-weight:400">(선택)</span></label>
+      <input type="text" class="form-control" id="recordMemo" placeholder="한줄 메모를 입력하세요" maxlength="80">
+    </div>
+
+    <div class="form-row" style="margin-top:6px">
+      <button class="btn btn-ghost btn-full" onclick="closeModal('addModal')">취소</button>
+      <button class="btn btn-primary btn-full" onclick="saveRecord()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Room Detail -->
+<div class="modal-overlay" id="roomModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">
+      <span id="roomModalTitle">방 상세</span>
+      <button class="modal-close" onclick="closeModal('roomModal')">×</button>
+    </div>
+    <div id="roomModalBody"></div>
+  </div>
+</div>
+
+<!-- MODAL: 엑셀 내보내기 -->
+<div class="modal-overlay" id="excelModal">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title">
+      <span>📊 엑셀 내보내기</span>
+      <button class="modal-close" onclick="closeModal('excelModal')">×</button>
+    </div>
+
+    <div style="margin-bottom:16px;">
+      <label class="form-label">기간 선택</label>
+      <div class="staff-period-tabs">
+        <button class="staff-period-btn active" data-ep="daily" onclick="setExcelPeriod(this)">일별</button>
+        <button class="staff-period-btn" data-ep="monthly" onclick="setExcelPeriod(this)">월별</button>
+        <button class="staff-period-btn" data-ep="all" onclick="setExcelPeriod(this)">전체</button>
+      </div>
+    </div>
+
+    <div id="excelDatePicker" style="margin-bottom:16px;">
+      <div class="form-row" id="excelDailyPicker">
+        <div class="form-group">
+          <label class="form-label">시작일</label>
+          <input type="date" class="form-control" id="excelDateFrom">
+        </div>
+        <div class="form-group">
+          <label class="form-label">종료일</label>
+          <input type="date" class="form-control" id="excelDateTo">
+        </div>
+      </div>
+      <div id="excelMonthPicker" style="display:none;">
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">시작 월</label>
+            <input type="month" class="form-control" id="excelMonthFrom">
+          </div>
+          <div class="form-group">
+            <label class="form-label">종료 월</label>
+            <input type="month" class="form-control" id="excelMonthTo">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:18px;">
+      <label class="form-label">포함할 시트</label>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);">
+          <input type="checkbox" id="chk-records" checked style="width:16px;height:16px;accent-color:var(--accent)"> 전체 기록
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);">
+          <input type="checkbox" id="chk-daily" checked style="width:16px;height:16px;accent-color:var(--accent)"> 일별 매출 요약
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);">
+          <input type="checkbox" id="chk-staff" checked style="width:16px;height:16px;accent-color:var(--accent)"> 관리사별 커미션
+        </label>
+        <label style="display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);">
+          <input type="checkbox" id="chk-payment" checked style="width:16px;height:16px;accent-color:var(--accent)"> 결제수단별 요약
+        </label>
+      </div>
+    </div>
+
+    <button class="btn btn-primary btn-full" onclick="doExcelExport()" style="font-size:15px;padding:13px;">
+      📥 엑셀 다운로드
+    </button>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- 로그인 화면 -->
+<div id="loginOverlay" style="position:fixed;inset:0;background:#0f0f14;z-index:10000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px;">
+  <div style="width:100%;max-width:340px;">
+    <div style="text-align:center;margin-bottom:36px;">
+      <div style="font-family:'Bebas Neue',sans-serif;font-size:42px;color:#c8a96e;letter-spacing:4px;line-height:1;">✦ MASSAGE</div>
+      <div style="font-size:12px;color:#555468;margin-top:6px;letter-spacing:2px;">MANAGEMENT SYSTEM</div>
+    </div>
+
+    <div style="background:#1a1a24;border:1px solid rgba(200,169,110,0.2);border-radius:16px;padding:28px 24px;">
+      <div style="margin-bottom:18px;">
+        <label style="font-size:12px;color:#8a8790;font-weight:500;display:block;margin-bottom:8px;">아이디</label>
+        <input id="loginId" type="text" placeholder="아이디를 입력하세요" autocomplete="username" autocapitalize="none"
+          style="width:100%;background:#2a2a3a;border:1px solid rgba(200,169,110,0.2);border-radius:8px;padding:13px 16px;color:#f0ede8;font-family:'Noto Sans KR',sans-serif;font-size:15px;outline:none;-webkit-appearance:none;">
+      </div>
+      <div style="margin-bottom:24px;">
+        <label style="font-size:12px;color:#8a8790;font-weight:500;display:block;margin-bottom:8px;">비밀번호</label>
+        <input id="loginPw" type="password" placeholder="비밀번호를 입력하세요" autocomplete="current-password"
+          style="width:100%;background:#2a2a3a;border:1px solid rgba(200,169,110,0.2);border-radius:8px;padding:13px 16px;color:#f0ede8;font-family:'Noto Sans KR',sans-serif;font-size:15px;outline:none;-webkit-appearance:none;">
+      </div>
+      <button id="loginBtn"
+        style="width:100%;background:#c8a96e;color:#0f0f14;border:none;border-radius:8px;padding:14px;font-family:'Noto Sans KR',sans-serif;font-size:15px;font-weight:700;cursor:pointer;">
+        로그인
+      </button>
+      <div id="loginError" style="text-align:center;color:#e05c6a;font-size:13px;margin-top:14px;min-height:18px;"></div>
+    </div>
+  </div>
+</div>
+
+<!-- 로딩 오버레이 -->
+<div id="loadingOverlay" style="position:fixed;inset:0;background:#0f0f14;z-index:9999;display:none;flex-direction:column;align-items:center;justify-content:center;gap:16px;">
+  <div style="font-family:'Bebas Neue',sans-serif;font-size:32px;color:#c8a96e;letter-spacing:3px;">✦ MASSAGE</div>
+  <div style="width:40px;height:40px;border:3px solid rgba(200,169,110,0.2);border-top-color:#c8a96e;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
+  <div style="font-size:13px;color:#555468;" id="loadingMsg">서버 연결 중...</div>
+</div>
+<style>@keyframes spin{to{transform:rotate(360deg)}}</style>
+
+<!-- SheetJS (엑셀 생성) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<!-- Firebase SDK -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getFirestore, doc, getDoc, setDoc, collection, getDocs, addDoc, updateDoc, deleteDoc, onSnapshot, query, orderBy } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+// ═══════════════════════════════════════
+// FIREBASE 초기화
+// ═══════════════════════════════════════
+const firebaseConfig = {
+  apiKey: "AIzaSyC551yY2t9AXhckWtWmZuBo5XOeliMV4I0",
+  authDomain: "massage-f8c4e.firebaseapp.com",
+  projectId: "massage-f8c4e",
+  storageBucket: "massage-f8c4e.firebasestorage.app",
+  messagingSenderId: "950372208939",
+  appId: "1:950372208939:web:ab6022a8729c0bc9ef356e"
+};
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+// ═══════════════════════════════════════
+// DB - Firestore 기반
+// ═══════════════════════════════════════
+
+// 설정 문서 읽기/쓰기 (방, 관리사, 마사지종류)
+async function fsGetConfig(key) {
+  const snap = await getDoc(doc(db, 'config', key));
+  return snap.exists() ? snap.data().value : null;
+}
+async function fsSetConfig(key, value) {
+  await setDoc(doc(db, 'config', key), { value });
+}
+
+const DEFAULT_ROOMS = [1,2,3,4,5,6].map(n=>({id:n,name:`${n}번 방`}));
+const DEFAULT_STAFF = ['관리사1','관리사2','관리사3'].map((n,i)=>({id:i+1,name:n}));
+const DEFAULT_TYPES = [
+  {id:1,name:'타이',time60:50000,time90:60000},
+  {id:2,name:'아로마',time60:60000,time90:70000},
+  {id:3,name:'크림',time60:70000,time90:80000}
+];
+
+// 로컬 캐시 (빠른 렌더링용)
+let _rooms = null, _staff = null, _massageTypes = null, _records = [];
+
+const DB = {
+  getRooms: () => _rooms || DEFAULT_ROOMS,
+  getStaff: () => _staff || DEFAULT_STAFF,
+  getMassageTypes: () => _massageTypes || DEFAULT_TYPES,
+  getRecords: () => _records,
+
+  saveRooms: async v => { _rooms = v; await fsSetConfig('rooms', v); },
+  saveStaff: async v => { _staff = v; await fsSetConfig('staff', v); },
+  saveMassageTypes: async v => { _massageTypes = v; await fsSetConfig('massageTypes', v); },
+
+  addRecord: async r => {
+    r.id = Date.now().toString();
+    await setDoc(doc(db, 'records', r.id), r);
+    const idx = _records.findIndex(x => x.id === r.id);
+    if (idx < 0) _records.push(r);
+    return r;
+  },
+  updateRecord: async r => {
+    await setDoc(doc(db, 'records', r.id), r);
+    const idx = _records.findIndex(x => x.id === r.id);
+    if (idx >= 0) _records[idx] = r; else _records.push(r);
+  },
+  deleteRecord: async id => {
+    await deleteDoc(doc(db, 'records', id));
+    _records = _records.filter(x => x.id !== id);
+  },
+  saveRecords: async arr => {
+    // 설정 복원용 일괄 저장
+    for (const r of arr) {
+      await setDoc(doc(db, 'records', r.id || Date.now().toString()), r);
+    }
+    _records = arr;
+  }
+};
+
+// ═══════════════════════════════════════
+// UTILS
+// ═══════════════════════════════════════
+const fmt = n => n == null ? '0' : Number(n).toLocaleString('ko-KR') + '원';
+const fmtShort = n => {
+  if (n >= 10000) return (n/10000).toFixed(n%10000===0?0:1) + '만';
+  return Number(n).toLocaleString('ko-KR');
+};
+
+const today = () => new Date().toISOString().slice(0,10);
+const nowTime = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+};
+
+function addMinutes(time, mins) {
+  const [h, m] = time.split(':').map(Number);
+  const total = h * 60 + m + mins;
+  return `${String(Math.floor(total/60)%24).padStart(2,'0')}:${String(total%60).padStart(2,'0')}`;
+}
+
+function dateLabel(d) {
+  const [y,mo,da] = d.split('-');
+  const wd = ['일','월','화','수','목','금','토'][new Date(d).getDay()];
+  return `${y}.${mo}.${da} (${wd})`;
+}
+
+function getWeekRange(offset=0) {
+  const d = new Date();
+  d.setDate(d.getDate() + offset*7);
+  const day = d.getDay();
+  const mon = new Date(d); mon.setDate(d.getDate() - day + 1);
+  const sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+  return { mon, sun };
+}
+
+function toYMD(d) {
+  return d.toISOString().slice(0,10);
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 2200);
+}
+
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+let selectedRoom = null, selectedMassage = null, selectedTime = null,
+    selectedStaff = null, selectedPay = null, selectedRoute = null;
+let recordDateOffset = 0;
+let weekOffset = 0;
+let monthOffset = 0;
+let massageStatOffset = 0;
+let staffStatOffset = 0;
+let currentStatTab = 'weekly';
+
+// ═══════════════════════════════════════
+// TABS
+// ═══════════════════════════════════════
+function switchTab(id) {
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tabs > .tab-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  const activeBtn = document.querySelector(`.tab-btn[data-tab="${id}"]`);
+  if (activeBtn) activeBtn.classList.add('active');
+
+  if (id==='today') renderToday();
+  if (id==='records') renderRecords();
+  if (id==='stats') renderStats();
+  if (id==='settings') renderSettings();
+}
+
+function switchStatTab(id) {
+  currentStatTab = id;
+  document.querySelectorAll('.stat-section').forEach(s=>s.style.display='none');
+  document.querySelectorAll('[id^="stab-"]').forEach(b=>b.classList.remove('active'));
+  document.getElementById('stat-'+id).style.display = 'block';
+  document.getElementById('stab-'+id).classList.add('active');
+  renderStats();
+}
+
+// ═══════════════════════════════════════
+// TODAY PAGE
+// ═══════════════════════════════════════
+function renderToday() {
+  const rooms = DB.getRooms();
+  const records = DB.getRecords().filter(r => r.date === today());
+  const activeRecords = records.filter(r => r.status !== 'done');
+
+  // Room grid
+  const grid = document.getElementById('roomGrid');
+  grid.innerHTML = '';
+  rooms.forEach(room => {
+    const active = activeRecords.find(r => String(r.room) === String(room.id));
+    const div = document.createElement('div');
+    div.className = 'room-card ' + (active ? 'occupied' : 'empty');
+    if (active) {
+      div.innerHTML = `
+        <div class="room-status-dot"></div>
+        <div class="room-num">${room.id}</div>
+        <div class="room-name-label">${room.name}</div>
+        <div class="room-badge">진행중</div>
+        <div class="room-info">${active.massage} ${active.duration}분<br>${active.checkIn} → ${active.checkOut}<br>${active.staff}</div>
+      `;
+    } else {
+      div.innerHTML = `
+        <div class="room-status-dot"></div>
+        <div class="room-num">${room.id}</div>
+        <div class="room-name-label">${room.name}</div>
+        <div class="room-badge">비어있음</div>
+      `;
+    }
+    div.onclick = () => active ? showRoomModal(active) : openAddModal(room.id);
+    grid.appendChild(div);
+  });
+
+  // Summary
+  const total = records.reduce((s,r)=>s+Number(r.amount||0),0);
+  document.getElementById('todayTotal').textContent = fmtShort(total)+'원';
+  document.getElementById('todayCount').textContent = records.length + '건';
+
+  // Pay breakdown
+  renderPayGrid('todayPayGrid', records);
+
+  // Commission
+  renderCommTable('todayCommTable', records);
+
+  // Records
+  renderRecordList('todayRecordList', records.slice().reverse(), true);
+}
+
+function renderPayGrid(elId, records) {
+  const pays = {현금:0,카드:0,계좌이체:0,마통:0};
+  records.forEach(r => {
+    if (pays.hasOwnProperty(r.payment)) pays[r.payment] += Number(r.amount||0);
+  });
+  const el = document.getElementById(elId);
+  el.innerHTML = Object.entries(pays).map(([k,v])=>`
+    <div class="pay-item">
+      <div class="pay-type">${k==='마통'?'마통(앱)':k}</div>
+      <div class="pay-amount">${fmtShort(v)}원</div>
+    </div>
+  `).join('');
+}
+
+function renderCommTable(elId, records) {
+  const staff = DB.getStaff();
+  const el = document.getElementById(elId);
+  let html = '<thead><tr><th>관리사</th><th>건수</th><th class="amount">매출</th><th class="amount">커미션</th></tr></thead><tbody>';
+  staff.forEach(s => {
+    const sRecs = records.filter(r => r.staff === s.name);
+    const total = sRecs.reduce((a,r)=>a+Number(r.amount||0),0);
+    const comm = Math.floor(total * 0.1);
+    html += `<tr>
+      <td>${s.name}</td>
+      <td>${sRecs.length}건</td>
+      <td class="amount">${fmtShort(total)}원</td>
+      <td class="amount" style="color:var(--success)">${fmtShort(comm)}원</td>
+    </tr>`;
+  });
+  html += '</tbody>';
+  el.innerHTML = html;
+}
+
+function renderRecordList(elId, records, isToday=false) {
+  const el = document.getElementById(elId);
+  if (!records.length) {
+    el.innerHTML = '<div class="empty-state"><div class="icon">🛌</div><p>기록이 없습니다</p></div>';
+    return;
+  }
+  el.innerHTML = records.map(r => {
+    const payClass = {현금:'cash',카드:'card',계좌이체:'transfer',마통:'app'}[r.payment]||'cash';
+    const status = r.status === 'done' ? 'done' : 'active';
+    const isActive = r.status !== 'done';
+    return `
+    <div class="record-item ${r.status==='done'?'checkout':''}">
+      <div class="record-header">
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="record-room">${r.room}번</div>
+          <span class="tag tag-${status}">${r.status==='done'?'퇴실':'진행중'}</span>
+        </div>
+        <div class="record-actions">
+          <button class="btn btn-ghost btn-sm" onclick="editRecord('${r.id}')">수정</button>
+          ${isActive ? `<button class="btn btn-success btn-sm" onclick="checkoutWithMemo('${r.id}')">퇴실</button>` : ''}
+          <button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.id}')">삭제</button>
+        </div>
+      </div>
+      <div class="record-body">
+        <div class="record-field"><span class="lbl">마사지 </span><span class="val">${r.massage} ${r.duration}분</span></div>
+        <div class="record-field"><span class="lbl">관리사 </span><span class="val">${r.staff}</span></div>
+        <div class="record-field"><span class="lbl">시간 </span><span class="val">${r.checkIn} ~ ${r.checkOut}</span></div>
+        <div class="record-field"><span class="lbl">경로 </span><span class="val">${r.route||'-'}</span></div>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <span class="tag tag-${payClass}">${r.payment}</span>
+        <div class="record-amount">${fmt(r.amount)}</div>
+      </div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px">커미션: ${fmt(Math.floor(r.amount*0.1))}</div>
+      ${isActive ? `
+        <div class="memo-inline-wrap">
+          <input class="memo-inline-input" id="memo-${r.id}" type="text"
+            placeholder="📝 메모 입력 후 저장 또는 퇴실..."
+            value="${r.memo||''}" maxlength="80"
+            onchange="saveMemoInline('${r.id}', this.value)"
+            oninput="saveMemoInline('${r.id}', this.value)">
+        </div>
+      ` : (r.memo ? `<div class="record-memo">${r.memo}</div>` : '')}
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════
+// RECORDS PAGE
+// ═══════════════════════════════════════
+function changeRecordDate(d) {
+  recordDateOffset += d;
+  // 날짜 바뀌면 필터 전체로 초기화
+  document.querySelectorAll('.pay-filter-btn').forEach(b=>b.classList.remove('active'));
+  const allBtn = document.querySelector('.pay-filter-btn[data-pay="전체"]');
+  if (allBtn) allBtn.classList.add('active');
+  renderRecords();
+}
+
+function getRecordDate() {
+  const dt = new Date();
+  dt.setDate(dt.getDate() + recordDateOffset);
+  return toYMD(dt);
+}
+
+function renderRecords() {
+  const d = getRecordDate();
+  document.getElementById('recordDateLabel').textContent = dateLabel(d);
+  const allRecords = DB.getRecords().filter(r => r.date === d).reverse();
+
+  // 전체 합계
+  const total = allRecords.reduce((s,r)=>s+Number(r.amount||0),0);
+  document.getElementById('recordTotal').textContent = fmtShort(total)+'원';
+  document.getElementById('recordCount').textContent = allRecords.length+'건';
+
+  // 필터 버튼 금액 업데이트
+  const pays = ['현금','카드','계좌이체','마통'];
+  const payTotals = {};
+  pays.forEach(p => {
+    const filtered = allRecords.filter(r=>r.payment===p);
+    payTotals[p] = filtered.reduce((s,r)=>s+Number(r.amount||0),0);
+    const el = document.getElementById('pf-'+p);
+    if (el) el.textContent = fmtShort(payTotals[p])+'원';
+  });
+  const pfTotal = document.getElementById('pf-전체');
+  if (pfTotal) pfTotal.textContent = fmtShort(total)+'원';
+
+  // 현재 선택된 필터로 목록 표시
+  const activeFilter = (document.querySelector('.pay-filter-btn.active') || {}).dataset?.pay || '전체';
+  const filtered = activeFilter === '전체' ? allRecords : allRecords.filter(r=>r.payment===activeFilter);
+
+  // 필터 정보 텍스트
+  const infoEl = document.getElementById('recordFilterInfo');
+  if (activeFilter !== '전체') {
+    const colorMap = {현금:'var(--success)',카드:'var(--info)',계좌이체:'var(--warning)',마통:'#c878e8'};
+    infoEl.innerHTML = `<span style="color:${colorMap[activeFilter]||'var(--accent)'};font-weight:700">${activeFilter}</span> · ${filtered.length}건 · ${fmtShort(filtered.reduce((s,r)=>s+Number(r.amount||0),0))}원`;
+  } else {
+    infoEl.textContent = '';
+  }
+
+  renderRecordList('recordList', filtered);
+}
+
+function setPayFilter(btn) {
+  document.querySelectorAll('.pay-filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderRecords();
+}
+
+// ═══════════════════════════════════════
+// STATS PAGE
+// ═══════════════════════════════════════
+function renderStats() {
+  if (currentStatTab === 'weekly') renderWeekly();
+  if (currentStatTab === 'monthly') renderMonthly();
+  if (currentStatTab === 'massage') renderMassageStat();
+  if (currentStatTab === 'staff') renderStaffStat();
+}
+
+function changeWeek(d) { weekOffset += d; renderWeekly(); }
+function changeMonth(d) { monthOffset += d; renderMonthly(); }
+function changeMassageStatMonth(d) { massageStatOffset += d; renderMassageStat(); }
+
+function renderWeekly() {
+  const { mon, sun } = getWeekRange(weekOffset);
+  document.getElementById('weekLabel').textContent =
+    `${toYMD(mon).slice(5).replace('-','/')} ~ ${toYMD(sun).slice(5).replace('-','/')}`;
+
+  const days = [];
+  for (let i=0;i<7;i++) {
+    const d = new Date(mon); d.setDate(mon.getDate()+i);
+    days.push(toYMD(d));
+  }
+
+  const allRecords = DB.getRecords();
+  const dayNames = ['월','화','수','목','금','토','일'];
+  const dayTotals = days.map(d => allRecords.filter(r=>r.date===d).reduce((s,r)=>s+Number(r.amount||0),0));
+  const weekTotal = dayTotals.reduce((a,b)=>a+b,0);
+  const weekCount = days.reduce((s,d)=>s+allRecords.filter(r=>r.date===d).length,0);
+
+  document.getElementById('weekTotal').textContent = fmtShort(weekTotal)+'원';
+  document.getElementById('weekCount').textContent = weekCount+'건';
+
+  const max = Math.max(...dayTotals, 1);
+  document.getElementById('weekChart').innerHTML = dayTotals.map((v,i)=>`
+    <div class="chart-bar-item">
+      <div class="chart-bar-label">
+        <span class="name">${dayNames[i]} (${days[i].slice(5)})</span>
+        <span class="val">${fmtShort(v)}원</span>
+      </div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${(v/max*100).toFixed(1)}%"></div></div>
+    </div>
+  `).join('');
+}
+
+function renderMonthly() {
+  const d = new Date();
+  d.setMonth(d.getMonth() + monthOffset);
+  const y = d.getFullYear(), mo = d.getMonth()+1;
+  document.getElementById('monthLabel').textContent = `${y}년 ${mo}월`;
+
+  const allRecords = DB.getRecords().filter(r => r.date.startsWith(`${y}-${String(mo).padStart(2,'0')}`));
+  const total = allRecords.reduce((s,r)=>s+Number(r.amount||0),0);
+  document.getElementById('monthTotal').textContent = fmtShort(total)+'원';
+  document.getElementById('monthCount').textContent = allRecords.length+'건';
+  renderPayGrid('monthPayGrid', allRecords);
+
+  // Week breakdown
+  const weeks = [0,0,0,0,0];
+  allRecords.forEach(r => {
+    const day = parseInt(r.date.slice(8));
+    const w = Math.min(Math.floor((day-1)/7), 4);
+    weeks[w] += Number(r.amount||0);
+  });
+  const max = Math.max(...weeks,1);
+  document.getElementById('monthChart').innerHTML = weeks.map((v,i)=>`
+    <div class="chart-bar-item">
+      <div class="chart-bar-label">
+        <span class="name">${i+1}주차</span>
+        <span class="val">${fmtShort(v)}원</span>
+      </div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${(v/max*100).toFixed(1)}%"></div></div>
+    </div>
+  `).join('');
+}
+
+function renderMassageStat() {
+  const d = new Date();
+  d.setMonth(d.getMonth() + massageStatOffset);
+  const y = d.getFullYear(), mo = d.getMonth()+1;
+  document.getElementById('massageStatLabel').textContent = `${y}년 ${mo}월`;
+
+  const prefix = `${y}-${String(mo).padStart(2,'0')}`;
+  const records = DB.getRecords().filter(r=>r.date.startsWith(prefix));
+  const types = DB.getMassageTypes();
+  const data = types.map(t => ({
+    name: t.name,
+    count: records.filter(r=>r.massage===t.name).length,
+    total: records.filter(r=>r.massage===t.name).reduce((s,r)=>s+Number(r.amount||0),0)
+  }));
+  const max = Math.max(...data.map(x=>x.total),1);
+  document.getElementById('massageChart').innerHTML = data.map(x=>`
+    <div class="chart-bar-item">
+      <div class="chart-bar-label">
+        <span class="name">${x.name} (${x.count}건)</span>
+        <span class="val">${fmtShort(x.total)}원</span>
+      </div>
+      <div class="chart-bar-bg"><div class="chart-bar-fill" style="width:${(x.total/max*100).toFixed(1)}%"></div></div>
+    </div>
+  `).join('');
+}
+
+// 관리사별 기간 상태
+let staffPeriodMode = 'daily'; // 'daily' | 'weekly' | 'monthly'
+let staffDailyOffset = 0;
+let staffWeeklyOffset = 0;
+// staffStatOffset 은 monthly 용으로 재사용
+
+function setStaffPeriod(btn) {
+  document.querySelectorAll('.staff-period-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  staffPeriodMode = btn.dataset.period;
+  // 오프셋 초기화
+  staffDailyOffset = 0;
+  staffWeeklyOffset = 0;
+  staffStatOffset = 0;
+  renderStaffStat();
+}
+
+function changeStaffNav(d) {
+  if (staffPeriodMode === 'daily')   staffDailyOffset += d;
+  if (staffPeriodMode === 'weekly')  staffWeeklyOffset += d;
+  if (staffPeriodMode === 'monthly') staffStatOffset += d;
+  renderStaffStat();
+}
+
+function renderStaffStat() {
+  const staff = DB.getStaff();
+  let records = [];
+  let labelText = '';
+  let periodLabel = '';
+
+  if (staffPeriodMode === 'daily') {
+    const dt = new Date();
+    dt.setDate(dt.getDate() + staffDailyOffset);
+    const d = toYMD(dt);
+    records = DB.getRecords().filter(r => r.date === d);
+    labelText = dateLabel(d);
+    periodLabel = '일 매출';
+  }
+  else if (staffPeriodMode === 'weekly') {
+    const { mon, sun } = getWeekRange(staffWeeklyOffset);
+    const days = [];
+    for (let i = 0; i < 7; i++) {
+      const d = new Date(mon); d.setDate(mon.getDate() + i);
+      days.push(toYMD(d));
+    }
+    records = DB.getRecords().filter(r => days.includes(r.date));
+    labelText = `${toYMD(mon).slice(5).replace('-','/')} ~ ${toYMD(sun).slice(5).replace('-','/')}`;
+    periodLabel = '주간 매출';
+  }
+  else {
+    const dt = new Date();
+    dt.setMonth(dt.getMonth() + staffStatOffset);
+    const y = dt.getFullYear(), mo = dt.getMonth() + 1;
+    const prefix = `${y}-${String(mo).padStart(2,'0')}`;
+    records = DB.getRecords().filter(r => r.date.startsWith(prefix));
+    labelText = `${y}년 ${mo}월`;
+    periodLabel = '월간 매출';
+  }
+
+  document.getElementById('staffStatLabel').textContent = labelText;
+  document.getElementById('staffStatPeriodLabel').textContent = periodLabel;
+
+  const total = records.reduce((s, r) => s + Number(r.amount || 0), 0);
+  document.getElementById('staffStatTotal').textContent = fmtShort(total) + '원';
+  document.getElementById('staffStatCount').textContent = records.length + '건';
+
+  let html = '<thead><tr><th>관리사</th><th>건수</th><th class="amount">매출</th><th class="amount">커미션</th></tr></thead><tbody>';
+  staff.forEach(s => {
+    const sRecs = records.filter(r => r.staff === s.name);
+    const sTotal = sRecs.reduce((a, r) => a + Number(r.amount || 0), 0);
+    const comm = Math.floor(sTotal * 0.1);
+    const pct = total > 0 ? Math.round(sTotal / total * 100) : 0;
+    html += `
+      <tr>
+        <td>${s.name}</td>
+        <td>${sRecs.length}건</td>
+        <td class="amount">${fmtShort(sTotal)}원<div class="staff-bar-wrap"><div class="staff-bar-fill" style="width:${pct}%"></div></div></td>
+        <td class="amount" style="color:var(--success)">${fmtShort(comm)}원</td>
+      </tr>`;
+  });
+  html += '</tbody>';
+  document.getElementById('staffStatTable').innerHTML = html;
+}
+
+// ═══════════════════════════════════════
+// SETTINGS PAGE
+// ═══════════════════════════════════════
+function renderSettings() {
+  renderRoomSettings();
+  renderStaffSettings();
+  renderMassageSettings();
+}
+
+function renderRoomSettings() {
+  const rooms = DB.getRooms();
+  document.getElementById('roomSettingList').innerHTML = rooms.map(r=>`
+    <div class="setting-item">
+      <div class="setting-label">${r.name}</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="editRoom(${r.id})">수정</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteRoom(${r.id})">삭제</button>
+      </div>
+    </div>
+  `).join('') || '<div style="padding:10px;color:var(--text-dim);font-size:13px">방이 없습니다</div>';
+}
+
+function renderStaffSettings() {
+  const staff = DB.getStaff();
+  document.getElementById('staffSettingList').innerHTML = staff.map(s=>`
+    <div class="setting-item">
+      <div class="setting-label">${s.name}</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="editStaff(${s.id})">수정</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteStaff(${s.id})">삭제</button>
+      </div>
+    </div>
+  `).join('') || '<div style="padding:10px;color:var(--text-dim);font-size:13px">관리사가 없습니다</div>';
+}
+
+function renderMassageSettings() {
+  const types = DB.getMassageTypes();
+  document.getElementById('massageSettingList').innerHTML = types.map(t=>`
+    <div class="setting-item">
+      <div>
+        <div class="setting-label">${t.name}</div>
+        <div class="setting-sub">60분: ${fmt(t.time60)} / 90분: ${fmt(t.time90)}</div>
+      </div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-ghost btn-sm" onclick="editMassageType(${t.id})">수정</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteMassageType(${t.id})">삭제</button>
+      </div>
+    </div>
+  `).join('') || '<div style="padding:10px;color:var(--text-dim);font-size:13px">종류가 없습니다</div>';
+}
+
+async function addRoom() {
+  const name = prompt('방 이름 (예: 1번 방):');
+  if (!name) return;
+  const rooms = DB.getRooms();
+  const maxId = rooms.reduce((m,r)=>Math.max(m,r.id),0);
+  rooms.push({id:maxId+1, name});
+  await DB.saveRooms(rooms);
+  renderRoomSettings();
+  showToast('방이 추가되었습니다');
+}
+
+async function editRoom(id) {
+  const rooms = DB.getRooms();
+  const r = rooms.find(x=>x.id===id);
+  const name = prompt('방 이름:', r.name);
+  if (!name) return;
+  r.name = name;
+  await DB.saveRooms(rooms);
+  renderRoomSettings();
+  showToast('수정되었습니다');
+}
+
+async function deleteRoom(id) {
+  if (!confirm('이 방을 삭제하시겠습니까?')) return;
+  await DB.saveRooms(DB.getRooms().filter(r=>r.id!==id));
+  renderRoomSettings();
+  showToast('삭제되었습니다');
+}
+
+async function addStaff() {
+  const name = prompt('관리사 이름:');
+  if (!name) return;
+  const staff = DB.getStaff();
+  const maxId = staff.reduce((m,s)=>Math.max(m,s.id),0);
+  staff.push({id:maxId+1, name});
+  await DB.saveStaff(staff);
+  renderStaffSettings();
+  showToast('관리사가 추가되었습니다');
+}
+
+async function editStaff(id) {
+  const staff = DB.getStaff();
+  const s = staff.find(x=>x.id===id);
+  const name = prompt('관리사 이름:', s.name);
+  if (!name) return;
+  s.name = name;
+  await DB.saveStaff(staff);
+  renderStaffSettings();
+  showToast('수정되었습니다');
+}
+
+async function deleteStaff(id) {
+  if (!confirm('이 관리사를 삭제하시겠습니까?')) return;
+  await DB.saveStaff(DB.getStaff().filter(s=>s.id!==id));
+  renderStaffSettings();
+  showToast('삭제되었습니다');
+}
+
+async function addMassageType() {
+  const name = prompt('마사지 종류 이름:');
+  if (!name) return;
+  const p60 = prompt('60분 가격 (원):');
+  const p90 = prompt('90분 가격 (원):');
+  if (!p60 || !p90) return;
+  const types = DB.getMassageTypes();
+  const maxId = types.reduce((m,t)=>Math.max(m,t.id),0);
+  types.push({id:maxId+1, name, time60:Number(p60), time90:Number(p90)});
+  await DB.saveMassageTypes(types);
+  renderMassageSettings();
+  showToast('추가되었습니다');
+}
+
+async function editMassageType(id) {
+  const types = DB.getMassageTypes();
+  const t = types.find(x=>x.id===id);
+  const name = prompt('마사지 종류:', t.name);
+  if (!name) return;
+  const p60 = prompt('60분 가격:', t.time60);
+  const p90 = prompt('90분 가격:', t.time90);
+  t.name = name; t.time60 = Number(p60)||t.time60; t.time90 = Number(p90)||t.time90;
+  await DB.saveMassageTypes(types);
+  renderMassageSettings();
+  showToast('수정되었습니다');
+}
+
+async function deleteMassageType(id) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  await DB.saveMassageTypes(DB.getMassageTypes().filter(t=>t.id!==id));
+  renderMassageSettings();
+  showToast('삭제되었습니다');
+}
+
+function exportData() {
+  const data = {
+    rooms: DB.getRooms(),
+    staff: DB.getStaff(),
+    massageTypes: DB.getMassageTypes(),
+    records: DB.getRecords(),
+    exported: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `massage_backup_${today()}.json`;
+  a.click();
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      if (!data.records) { showToast('올바른 백업 파일이 아닙니다'); return; }
+      const backupDate = data.exported ? new Date(data.exported).toLocaleString('ko-KR') : '알 수 없음';
+      if (!confirm(`백업 파일을 복원하시겠습니까?\n기존 데이터는 덮어씌워집니다.\n\n백업일: ${backupDate}\n기록 수: ${data.records.length}건`)) {
+        event.target.value = ''; return;
+      }
+      showToast('복원 중...');
+      if (data.rooms) await DB.saveRooms(data.rooms);
+      if (data.staff) await DB.saveStaff(data.staff);
+      if (data.massageTypes) await DB.saveMassageTypes(data.massageTypes);
+      if (data.records) await DB.saveRecords(data.records);
+      showToast('✅ 복원 완료! ' + data.records.length + '건');
+      renderToday();
+      renderSettings();
+    } catch(err) {
+      showToast('❌ 파일 오류: 올바른 백업 파일인지 확인해주세요');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+async function resetAllData() {
+  if (!confirm('정말로 모든 데이터를 초기화하시겠습니까? 이 작업은 되돌릴 수 없습니다.')) return;
+  if (!confirm('한번 더 확인합니다. 모든 기록이 삭제됩니다.')) return;
+  showToast('초기화 중...');
+  // Firestore records 전체 삭제
+  const snap = await getDocs(collection(db, 'records'));
+  const dels = [];
+  snap.forEach(d => dels.push(deleteDoc(doc(db, 'records', d.id))));
+  await Promise.all(dels);
+  // config 초기화
+  await fsSetConfig('rooms', DEFAULT_ROOMS);
+  await fsSetConfig('staff', DEFAULT_STAFF);
+  await fsSetConfig('massageTypes', DEFAULT_TYPES);
+  _rooms = DEFAULT_ROOMS; _staff = DEFAULT_STAFF; _massageTypes = DEFAULT_TYPES; _records = [];
+  showToast('✅ 초기화되었습니다');
+  renderToday();
+  renderSettings();
+}
+
+// ═══════════════════════════════════════
+// MODAL: ADD/EDIT
+// ═══════════════════════════════════════
+function selectPill(el, group) {
+  el.closest('.pill-group').querySelectorAll('.pill').forEach(p=>p.classList.remove('selected'));
+  el.classList.add('selected');
+  if (group==='room') selectedRoom = el.dataset.val;
+  if (group==='massage') { selectedMassage = el.dataset.val; updateAmount(); }
+  if (group==='time') { selectedTime = el.dataset.val; autoSetCheckout(); updateAmount(); }
+  if (group==='staff') selectedStaff = el.dataset.val;
+  if (group==='pay') selectedPay = el.dataset.val;
+  if (group==='route') selectedRoute = el.dataset.val;
+}
+
+function updateAmount() {
+  if (!selectedMassage || !selectedTime) return;
+  const types = DB.getMassageTypes();
+  const t = types.find(x=>x.name===selectedMassage);
+  if (!t) return;
+  const price = selectedTime === '60' ? t.time60 : t.time90;
+  document.getElementById('amount').value = price;
+}
+
+function autoSetCheckout() {
+  const ci = document.getElementById('checkIn').value;
+  if (!ci || !selectedTime) return;
+  document.getElementById('checkOut').value = addMinutes(ci, parseInt(selectedTime));
+}
+
+function openAddModal(roomId=null) {
+  selectedRoom = roomId ? String(roomId) : null;
+  selectedMassage = null; selectedTime = null;
+  selectedStaff = null; selectedPay = null; selectedRoute = null;
+  document.getElementById('editId').value = '';
+  document.getElementById('modalTitle').textContent = '입실 등록';
+  document.getElementById('checkIn').value = nowTime();
+  document.getElementById('checkOut').value = '';
+  document.getElementById('amount').value = '';
+  document.getElementById('recordDate').value = today();
+  document.getElementById('recordMemo').value = '';
+
+  // Build pills
+  buildPills('roomPills', DB.getRooms().map(r=>({val:String(r.id),label:r.name})), 'room', selectedRoom);
+  buildPills('massagePills', DB.getMassageTypes().map(t=>({val:t.name,label:t.name})), 'massage', null);
+  buildPills('timePills', [{val:'60',label:'60분'},{val:'90',label:'90분'}], 'time', null);
+  buildPills('staffPills', DB.getStaff().map(s=>({val:s.name,label:s.name})), 'staff', null);
+
+  document.getElementById('addModal').classList.add('open');
+}
+
+function buildPills(elId, items, group, selected) {
+  const el = document.getElementById(elId);
+  el.innerHTML = items.map(item=>`
+    <div class="pill ${String(item.val)===String(selected)?'selected':''}" data-val="${item.val}" onclick="selectPill(this,'${group}')">${item.label}</div>
+  `).join('');
+  if (selected) {
+    if (group==='room') selectedRoom=String(selected);
+  }
+}
+
+function editRecord(id) {
+  const r = DB.getRecords().find(x=>x.id===id);
+  if (!r) return;
+
+  selectedRoom = String(r.room);
+  selectedMassage = r.massage;
+  selectedTime = String(r.duration);
+  selectedStaff = r.staff;
+  selectedPay = r.payment;
+  selectedRoute = r.route;
+
+  document.getElementById('editId').value = id;
+  document.getElementById('modalTitle').textContent = '기록 수정';
+  document.getElementById('checkIn').value = r.checkIn;
+  document.getElementById('checkOut').value = r.checkOut;
+  document.getElementById('amount').value = r.amount;
+  document.getElementById('recordDate').value = r.date;
+  document.getElementById('recordMemo').value = r.memo || '';
+
+  buildPills('roomPills', DB.getRooms().map(rm=>({val:String(rm.id),label:rm.name})), 'room', r.room);
+  buildPills('massagePills', DB.getMassageTypes().map(t=>({val:t.name,label:t.name})), 'massage', r.massage);
+  buildPills('timePills', [{val:'60',label:'60분'},{val:'90',label:'90분'}], 'time', String(r.duration));
+  buildPills('staffPills', DB.getStaff().map(s=>({val:s.name,label:s.name})), 'staff', r.staff);
+
+  // payment
+  document.querySelectorAll('#payPills .pill').forEach(p=>{
+    p.classList.toggle('selected', p.dataset.val===r.payment);
+  });
+  document.querySelectorAll('#routePills .pill').forEach(p=>{
+    p.classList.toggle('selected', p.dataset.val===r.route);
+  });
+
+  document.getElementById('addModal').classList.add('open');
+}
+
+async function saveRecord() {
+  // Re-read selected from pills
+  const roomEl = document.querySelector('#roomPills .pill.selected');
+  const massEl = document.querySelector('#massagePills .pill.selected');
+  const timeEl = document.querySelector('#timePills .pill.selected');
+  const staffEl = document.querySelector('#staffPills .pill.selected');
+  const payEl = document.querySelector('#payPills .pill.selected');
+  const routeEl = document.querySelector('#routePills .pill.selected');
+
+  if (!roomEl) { showToast('방을 선택해주세요'); return; }
+  if (!massEl) { showToast('마사지 종류를 선택해주세요'); return; }
+  if (!timeEl) { showToast('시간을 선택해주세요'); return; }
+  if (!staffEl) { showToast('관리사를 선택해주세요'); return; }
+  if (!payEl) { showToast('결제 방법을 선택해주세요'); return; }
+
+  const amount = document.getElementById('amount').value;
+  if (!amount) { showToast('금액을 입력해주세요'); return; }
+
+  const record = {
+    room: roomEl.dataset.val,
+    massage: massEl.dataset.val,
+    duration: timeEl.dataset.val,
+    checkIn: document.getElementById('checkIn').value,
+    checkOut: document.getElementById('checkOut').value,
+    staff: staffEl.dataset.val,
+    payment: payEl.dataset.val,
+    route: routeEl ? routeEl.dataset.val : '',
+    amount: Number(amount),
+    date: document.getElementById('recordDate').value,
+    memo: document.getElementById('recordMemo').value.trim(),
+    status: 'active'
+  };
+
+  const editId = document.getElementById('editId').value;
+  if (editId) {
+    const existing = DB.getRecords().find(r=>r.id===editId);
+    record.id = editId;
+    record.status = existing ? existing.status : 'active';
+    await DB.updateRecord(record);
+    showToast('수정되었습니다');
+  } else {
+    await DB.addRecord(record);
+    showToast('등록되었습니다');
+  }
+
+  closeModal('addModal');
+  renderToday();
+}
+
+async function saveMemoInline(id, value) {
+  const r = DB.getRecords().find(x => x.id === id);
+  if (!r) return;
+  r.memo = value.trim();
+  await DB.updateRecord(r);
+}
+
+async function checkoutWithMemo(id) {
+  const memoInput = document.getElementById('memo-' + id);
+  const memo = memoInput ? memoInput.value.trim() : '';
+  const r = DB.getRecords().find(x => x.id === id);
+  if (!r) return;
+  r.status = 'done';
+  r.checkOut = nowTime();
+  if (memo) r.memo = memo;
+  await DB.updateRecord(r);
+  showToast('퇴실 처리되었습니다');
+  renderToday();
+}
+
+async function checkoutFromModal(id) {
+  const memoInput = document.getElementById('roomMemoInput');
+  const memo = memoInput ? memoInput.value.trim() : '';
+  const r = DB.getRecords().find(x => x.id === id);
+  if (!r) return;
+  r.status = 'done';
+  r.checkOut = nowTime();
+  if (memo) r.memo = memo;
+  await DB.updateRecord(r);
+  closeModal('roomModal');
+  showToast('퇴실 처리되었습니다');
+  renderToday();
+}
+
+async function checkoutRecord(id) {
+  const r = DB.getRecords().find(x=>x.id===id);
+  if (!r) return;
+  r.status = 'done';
+  r.checkOut = nowTime();
+  await DB.updateRecord(r);
+  showToast('퇴실 처리되었습니다');
+  renderToday();
+}
+
+async function deleteRecord(id) {
+  if (!confirm('이 기록을 삭제하시겠습니까?')) return;
+  await DB.deleteRecord(id);
+  showToast('삭제되었습니다');
+  renderToday();
+  renderRecords();
+}
+
+function showRoomModal(r) {
+  document.getElementById('roomModalTitle').textContent = `${r.room}번 방 현황`;
+  document.getElementById('roomModalBody').innerHTML = `
+    <div class="card-sm" style="margin-bottom:12px">
+      <div style="font-size:20px;font-weight:700;color:var(--accent);margin-bottom:10px">${r.massage} ${r.duration}분</div>
+      <div class="record-body">
+        <div class="record-field"><span class="lbl">관리사 </span><span class="val">${r.staff}</span></div>
+        <div class="record-field"><span class="lbl">입실 </span><span class="val">${r.checkIn}</span></div>
+        <div class="record-field"><span class="lbl">퇴실예정 </span><span class="val">${r.checkOut}</span></div>
+        <div class="record-field"><span class="lbl">경로 </span><span class="val">${r.route||'-'}</span></div>
+      </div>
+      <div class="divider"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <span class="tag tag-${({현금:'cash',카드:'card',계좌이체:'transfer',마통:'app'})[r.payment]}">${r.payment}</span>
+        <div class="record-amount">${fmt(r.amount)}</div>
+      </div>
+    </div>
+    <div class="memo-inline-wrap" style="margin-bottom:14px">
+      <input class="memo-inline-input" id="roomMemoInput" type="text"
+        placeholder="📝 메모 입력 (선택사항)..."
+        value="${r.memo||''}" maxlength="80">
+    </div>
+    <div class="form-row">
+      <button class="btn btn-ghost btn-full" onclick="editRecord('${r.id}');closeModal('roomModal')">수정</button>
+      <button class="btn btn-success btn-full" onclick="checkoutFromModal('${r.id}')">퇴실</button>
+    </div>
+  `;
+  document.getElementById('roomModal').classList.add('open');
+}
+
+function closeModal(id) {
+  document.getElementById(id).classList.remove('open');
+}
+
+// close on overlay click
+document.querySelectorAll('.modal-overlay').forEach(el=>{
+  el.addEventListener('click', e=>{ if(e.target===el) el.classList.remove('open'); });
+});
+
+// ═══════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════
+function updateClock() {
+  const d = new Date();
+  const days = ['일','월','화','수','목','금','토'];
+  document.getElementById('navDateStr').textContent =
+    `${d.getFullYear()}.${String(d.getMonth()+1).padStart(2,'0')}.${String(d.getDate()).padStart(2,'0')} (${days[d.getDay()]})`;
+  document.getElementById('navTimeStr').textContent =
+    `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+}
+
+// ═══════════════════════════════════════
+// 로그인
+// ═══════════════════════════════════════
+const LOGIN_ID = 'admin';
+const LOGIN_PW = '1111';
+const SESSION_KEY = 'massage_auth';
+
+function checkSession() {
+  return sessionStorage.getItem(SESSION_KEY) === 'ok';
+}
+
+function doLogin() {
+  const id = (document.getElementById('loginId').value || '').trim();
+  const pw = (document.getElementById('loginPw').value || '');
+  const errEl = document.getElementById('loginError');
+
+  if (id === LOGIN_ID && pw === LOGIN_PW) {
+    sessionStorage.setItem(SESSION_KEY, 'ok');
+    document.getElementById('loginOverlay').style.display = 'none';
+    document.getElementById('loadingOverlay').style.display = 'flex';
+    initApp();
+  } else {
+    errEl.textContent = '아이디 또는 비밀번호가 올바르지 않습니다.';
+    const pwEl = document.getElementById('loginPw');
+    pwEl.value = '';
+    pwEl.style.borderColor = '#e05c6a';
+    pwEl.focus();
+    setTimeout(() => pwEl.style.borderColor = 'rgba(200,169,110,0.2)', 1500);
+  }
+}
+
+// 로그인 이벤트 바인딩
+document.getElementById('loginBtn').addEventListener('click', doLogin);
+document.getElementById('loginPw').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
+document.getElementById('loginId').addEventListener('keydown', e => { if(e.key==='Enter') document.getElementById('loginPw').focus(); });
+
+// ═══════════════════════════════════════
+// INIT - Firebase 데이터 로딩
+// ═══════════════════════════════════════
+async function initApp() {
+  try {
+    document.getElementById('loadingMsg').textContent = '데이터 불러오는 중...';
+
+    // 설정 데이터 로드
+    const [rooms, staff, massageTypes] = await Promise.all([
+      fsGetConfig('rooms'),
+      fsGetConfig('staff'),
+      fsGetConfig('massageTypes')
+    ]);
+    _rooms = rooms || DEFAULT_ROOMS;
+    _staff = staff || DEFAULT_STAFF;
+    _massageTypes = massageTypes || DEFAULT_TYPES;
+
+    // 기록 데이터 로드
+    const recSnap = await getDocs(collection(db, 'records'));
+    _records = [];
+    recSnap.forEach(d => _records.push({ ...d.data(), id: d.id }));
+
+    // 실시간 동기화 (다른 기기에서 변경 시 자동 반영)
+    onSnapshot(collection(db, 'records'), snap => {
+      _records = [];
+      snap.forEach(d => _records.push({ ...d.data(), id: d.id }));
+      // 현재 탭 자동 갱신
+      const activePage = document.querySelector('.page.active');
+      if (activePage?.id === 'page-today') renderToday();
+      if (activePage?.id === 'page-records') renderRecords();
+    });
+
+    onSnapshot(doc(db, 'config', 'rooms'), snap => {
+      if (snap.exists()) { _rooms = snap.data().value; renderToday(); }
+    });
+    onSnapshot(doc(db, 'config', 'staff'), snap => {
+      if (snap.exists()) _staff = snap.data().value;
+    });
+    onSnapshot(doc(db, 'config', 'massageTypes'), snap => {
+      if (snap.exists()) _massageTypes = snap.data().value;
+    });
+
+    // 로딩 완료
+    document.getElementById('loadingOverlay').style.display = 'none';
+
+    // ── 메인 탭 이벤트 리스너
+    document.querySelectorAll('.tab-btn[data-tab]').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // ── 통계 서브탭 이벤트 리스너
+    document.querySelectorAll('.tab-btn[data-stab]').forEach(btn => {
+      btn.addEventListener('click', () => switchStatTab(btn.dataset.stab));
+    });
+
+    updateClock();
+    setInterval(updateClock, 30000);
+    renderToday();
+
+  } catch(err) {
+    document.getElementById('loadingMsg').textContent = '연결 실패. 인터넷을 확인해주세요.';
+    console.error(err);
+  }
+}
+
+// 세션 확인 후 시작
+if (checkSession()) {
+  document.getElementById('loginOverlay').style.display = 'none';
+  document.getElementById('loadingOverlay').style.display = 'flex';
+  initApp();
+}
+
+// ═══════════════════════════════════════
+// 엑셀 내보내기
+// ═══════════════════════════════════════
+let excelPeriodMode = 'daily';
+
+function showExcelExportModal() {
+  // 기본값: 오늘
+  const t = today();
+  document.getElementById('excelDateFrom').value = t;
+  document.getElementById('excelDateTo').value = t;
+  const ym = t.slice(0,7);
+  document.getElementById('excelMonthFrom').value = ym;
+  document.getElementById('excelMonthTo').value = ym;
+  excelPeriodMode = 'daily';
+  document.querySelectorAll('#excelModal .staff-period-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelector('#excelModal .staff-period-btn[data-ep="daily"]').classList.add('active');
+  document.getElementById('excelDailyPicker').style.display = 'grid';
+  document.getElementById('excelMonthPicker').style.display = 'none';
+  document.getElementById('excelModal').classList.add('open');
+}
+
+function setExcelPeriod(btn) {
+  document.querySelectorAll('#excelModal .staff-period-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  excelPeriodMode = btn.dataset.ep;
+  document.getElementById('excelDailyPicker').style.display = (excelPeriodMode==='daily') ? 'grid' : 'none';
+  document.getElementById('excelMonthPicker').style.display = (excelPeriodMode==='monthly') ? 'block' : 'none';
+}
+
+function getExcelRecords() {
+  const all = DB.getRecords();
+  if (excelPeriodMode === 'all') return all;
+
+  if (excelPeriodMode === 'daily') {
+    const from = document.getElementById('excelDateFrom').value;
+    const to = document.getElementById('excelDateTo').value;
+    return all.filter(r => r.date >= from && r.date <= to);
+  }
+
+  if (excelPeriodMode === 'monthly') {
+    const from = document.getElementById('excelMonthFrom').value; // YYYY-MM
+    const to = document.getElementById('excelMonthTo').value;
+    return all.filter(r => {
+      const ym = r.date.slice(0,7);
+      return ym >= from && ym <= to;
+    });
+  }
+  return all;
+}
+
+function doExcelExport() {
+  const records = getExcelRecords();
+  if (!records.length) { showToast('해당 기간에 기록이 없습니다'); return; }
+
+  const wb = XLSX.utils.book_new();
+  const payTypes = ['현금','카드','계좌이체','마통'];
+
+  // ── 시트1: 전체 기록
+  if (document.getElementById('chk-records').checked) {
+    const headers = ['날짜','방','마사지','시간(분)','입실','퇴실','관리사','결제','경로','금액','커미션','메모','상태'];
+    const rows = records
+      .slice().sort((a,b)=>a.date.localeCompare(b.date)||a.checkIn.localeCompare(b.checkIn))
+      .map(r => [
+        r.date, r.room, r.massage, r.duration,
+        r.checkIn, r.checkOut, r.staff, r.payment,
+        r.route||'', Number(r.amount||0),
+        Math.floor(Number(r.amount||0)*0.1),
+        r.memo||'', r.status==='done'?'퇴실':'진행중'
+      ]);
+
+    const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+    // 열 너비
+    ws['!cols'] = [10,5,8,8,7,7,10,10,8,12,12,20,8].map(w=>({wch:w}));
+    // 헤더 스타일
+    headers.forEach((_,i) => {
+      const cell = ws[XLSX.utils.encode_cell({r:0,c:i})];
+      if (cell) cell.s = {font:{bold:true},fill:{fgColor:{rgb:'C8A96E'}},alignment:{horizontal:'center'}};
+    });
+    // 금액 숫자 포맷
+    for (let row=1; row<=rows.length; row++) {
+      ['J','K'].forEach(col => {
+        const ref = col + (row+1);
+        if (ws[ref]) ws[ref].z = '#,##0';
+      });
+    }
+    XLSX.utils.book_append_sheet(wb, ws, '전체기록');
+  }
+
+  // ── 시트2: 일별 매출 요약
+  if (document.getElementById('chk-daily').checked) {
+    const byDate = {};
+    records.forEach(r => {
+      if (!byDate[r.date]) byDate[r.date] = {total:0, count:0, 현금:0, 카드:0, 계좌이체:0, 마통:0};
+      byDate[r.date].total += Number(r.amount||0);
+      byDate[r.date].count++;
+      if (byDate[r.date].hasOwnProperty(r.payment)) byDate[r.date][r.payment] += Number(r.amount||0);
+    });
+    const headers2 = ['날짜','건수','총매출','현금','카드','계좌이체','마통(앱)','커미션합계'];
+    const rows2 = Object.entries(byDate)
+      .sort(([a],[b])=>a.localeCompare(b))
+      .map(([date, d]) => [
+        date, d.count, d.total, d['현금'], d['카드'], d['계좌이체'], d['마통'],
+        Math.floor(d.total*0.1)
+      ]);
+    // 합계행
+    const sumRow = ['합계', rows2.reduce((s,r)=>s+r[1],0), rows2.reduce((s,r)=>s+r[2],0),
+      rows2.reduce((s,r)=>s+r[3],0), rows2.reduce((s,r)=>s+r[4],0),
+      rows2.reduce((s,r)=>s+r[5],0), rows2.reduce((s,r)=>s+r[6],0),
+      rows2.reduce((s,r)=>s+r[7],0)];
+    const ws2 = XLSX.utils.aoa_to_sheet([headers2, ...rows2, sumRow]);
+    ws2['!cols'] = [12,6,12,12,12,12,12,12].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb, ws2, '일별요약');
+  }
+
+  // ── 시트3: 관리사별 커미션
+  if (document.getElementById('chk-staff').checked) {
+    const staff = DB.getStaff();
+    const headers3 = ['관리사','건수','총매출','커미션(10%)'];
+    const rows3 = staff.map(s => {
+      const sRecs = records.filter(r=>r.staff===s.name);
+      const total = sRecs.reduce((a,r)=>a+Number(r.amount||0),0);
+      return [s.name, sRecs.length, total, Math.floor(total*0.1)];
+    });
+    const ws3 = XLSX.utils.aoa_to_sheet([headers3, ...rows3]);
+    ws3['!cols'] = [12,8,14,14].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb, ws3, '관리사커미션');
+  }
+
+  // ── 시트4: 결제수단별 요약
+  if (document.getElementById('chk-payment').checked) {
+    const headers4 = ['결제수단','건수','금액'];
+    const rows4 = payTypes.map(p => {
+      const pRecs = records.filter(r=>r.payment===p);
+      return [p==='마통'?'마통(앱)':p, pRecs.length, pRecs.reduce((s,r)=>s+Number(r.amount||0),0)];
+    });
+    const ws4 = XLSX.utils.aoa_to_sheet([headers4, ...rows4]);
+    ws4['!cols'] = [14,8,14].map(w=>({wch:w}));
+    XLSX.utils.book_append_sheet(wb, ws4, '결제수단요약');
+  }
+
+  // 파일 다운로드
+  const fname = `massage_${excelPeriodMode==='all'?'전체':today()}.xlsx`;
+  XLSX.writeFile(wb, fname);
+  closeModal('excelModal');
+  showToast('✅ 엑셀 파일이 저장되었습니다');
+}
+
+// ═══════════════════════════════════════
+// 전역 함수 노출 (HTML onclick에서 호출용)
+// ═══════════════════════════════════════
+window.showExcelExportModal = showExcelExportModal;
+window.setExcelPeriod = setExcelPeriod;
+window.doExcelExport = doExcelExport;
+window.switchStatTab = switchStatTab;
+window.setStaffPeriod = setStaffPeriod;
+window.changeStaffNav = changeStaffNav;
+window.changeRecordDate = changeRecordDate;
+window.changeWeek = changeWeek;
+window.changeMonth = changeMonth;
+window.changeMassageStatMonth = changeMassageStatMonth;
+window.openAddModal = openAddModal;
+window.closeModal = closeModal;
+window.selectPill = selectPill;
+window.autoSetCheckout = autoSetCheckout;
+window.saveRecord = saveRecord;
+window.editRecord = editRecord;
+window.deleteRecord = deleteRecord;
+window.checkoutRecord = checkoutRecord;
+window.checkoutWithMemo = checkoutWithMemo;
+window.checkoutFromModal = checkoutFromModal;
+window.saveMemoInline = saveMemoInline;
+window.showRoomModal = showRoomModal;
+window.setPayFilter = setPayFilter;
+window.addRoom = addRoom;
+window.editRoom = editRoom;
+window.deleteRoom = deleteRoom;
+window.addStaff = addStaff;
+window.editStaff = editStaff;
+window.deleteStaff = deleteStaff;
+window.addMassageType = addMassageType;
+window.editMassageType = editMassageType;
+window.deleteMassageType = deleteMassageType;
+window.exportData = exportData;
+window.importData = importData;
+window.resetAllData = resetAllData;
+</script>
+</body>
+</html>
