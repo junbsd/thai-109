@@ -1181,9 +1181,9 @@ async function fsSetConfig(key, value) {
 const DEFAULT_ROOMS = [1,2,3,4,5,6].map(n=>({id:n,name:`${n}번 방`}));
 const DEFAULT_STAFF = ['관리사1','관리사2','관리사3'].map((n,i)=>({id:i+1,name:n}));
 const DEFAULT_TYPES = [
-  {id:1,name:'타이',time60:50000,time90:60000},
-  {id:2,name:'아로마',time60:60000,time90:70000},
-  {id:3,name:'크림',time60:70000,time90:80000}
+  {id:1,name:'타이',time60:50000,time90:60000,comm60:5000,comm90:6000},
+  {id:2,name:'아로마',time60:60000,time90:70000,comm60:6000,comm90:7000},
+  {id:3,name:'크림',time60:70000,time90:80000,comm60:7000,comm90:8000}
 ];
 
 // 로컬 캐시 (빠른 렌더링용)
@@ -1238,6 +1238,14 @@ const nowTime = () => {
   const d = new Date();
   return `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 };
+
+function getCommission(record) {
+  const types = DB.getMassageTypes();
+  const t = types.find(x => x.name === record.massage);
+  if (!t) return Math.floor(Number(record.amount||0) * 0.1); // fallback 10%
+  const commKey = record.duration === '60' ? 'comm60' : 'comm90';
+  return Number(t[commKey] || Math.floor(Number(record.amount||0) * 0.1));
+}
 
 function addMinutes(time, mins) {
   const [h, m] = time.split(':').map(Number);
@@ -1379,7 +1387,7 @@ function renderCommTable(elId, records) {
   staff.forEach(s => {
     const sRecs = records.filter(r => r.staff === s.name);
     const total = sRecs.reduce((a,r)=>a+Number(r.amount||0),0);
-    const comm = Math.floor(total * 0.1);
+    const comm = sRecs.reduce((sum,r)=>sum+getCommission(r),0);
     html += `<tr>
       <td>${s.name}</td>
       <td>${sRecs.length}건</td>
@@ -1425,7 +1433,7 @@ function renderRecordList(elId, records, isToday=false) {
         <span class="tag tag-${payClass}">${r.payment}</span>
         <div class="record-amount">${fmt(r.amount)}</div>
       </div>
-      <div style="font-size:11px;color:var(--text-dim);margin-top:6px">커미션: ${fmt(Math.floor(r.amount*0.1))}</div>
+      <div style="font-size:11px;color:var(--text-dim);margin-top:6px">커미션: ${fmt(getCommission(r))}</div>
       ${isActive ? `
         <div class="memo-inline-wrap">
           <input class="memo-inline-input" id="memo-${r.id}" type="text"
@@ -1674,7 +1682,7 @@ function renderStaffStat() {
   staff.forEach(s => {
     const sRecs = records.filter(r => r.staff === s.name);
     const sTotal = sRecs.reduce((a, r) => a + Number(r.amount || 0), 0);
-    const comm = Math.floor(sTotal * 0.1);
+    const comm = sRecs.reduce((sum, r) => sum + getCommission(r), 0);
     const pct = total > 0 ? Math.round(sTotal / total * 100) : 0;
     html += `
       <tr>
@@ -1729,7 +1737,7 @@ function renderMassageSettings() {
     <div class="setting-item">
       <div>
         <div class="setting-label">${t.name}</div>
-        <div class="setting-sub">60분: ${fmt(t.time60)} / 90분: ${fmt(t.time90)}</div>
+        <div class="setting-sub">60분: ${fmt(t.time60)} (커미션 ${fmt(t.comm60||0)}) / 90분: ${fmt(t.time90)} (커미션 ${fmt(t.comm90||0)})</div>
       </div>
       <div style="display:flex;gap:6px">
         <button class="btn btn-ghost btn-sm" onclick="editMassageType(${t.id})">수정</button>
@@ -1803,9 +1811,12 @@ async function addMassageType() {
   const p60 = prompt('60분 가격 (원):');
   const p90 = prompt('90분 가격 (원):');
   if (!p60 || !p90) return;
+  const c60 = prompt('60분 커미션 (원):', Math.floor(Number(p60)*0.1));
+  const c90 = prompt('90분 커미션 (원):', Math.floor(Number(p90)*0.1));
+  if (!c60 || !c90) return;
   const types = DB.getMassageTypes();
   const maxId = types.reduce((m,t)=>Math.max(m,t.id),0);
-  types.push({id:maxId+1, name, time60:Number(p60), time90:Number(p90)});
+  types.push({id:maxId+1, name, time60:Number(p60), time90:Number(p90), comm60:Number(c60), comm90:Number(c90)});
   await DB.saveMassageTypes(types);
   renderMassageSettings();
   showToast('추가되었습니다');
@@ -1818,7 +1829,13 @@ async function editMassageType(id) {
   if (!name) return;
   const p60 = prompt('60분 가격:', t.time60);
   const p90 = prompt('90분 가격:', t.time90);
-  t.name = name; t.time60 = Number(p60)||t.time60; t.time90 = Number(p90)||t.time90;
+  const c60 = prompt('60분 커미션:', t.comm60 || Math.floor(Number(p60)*0.1));
+  const c90 = prompt('90분 커미션:', t.comm90 || Math.floor(Number(p90)*0.1));
+  t.name = name;
+  t.time60 = Number(p60) || t.time60;
+  t.time90 = Number(p90) || t.time90;
+  t.comm60 = Number(c60) || t.comm60;
+  t.comm90 = Number(c90) || t.comm90;
   await DB.saveMassageTypes(types);
   renderMassageSettings();
   showToast('수정되었습니다');
@@ -2191,7 +2208,26 @@ async function initApp() {
     ]);
     _rooms = rooms || DEFAULT_ROOMS;
     _staff = staff || DEFAULT_STAFF;
-    _massageTypes = massageTypes || DEFAULT_TYPES;
+    
+    // 마사지 타입 마이그레이션: comm60, comm90 필드 없으면 추가
+    let types = massageTypes || DEFAULT_TYPES;
+    let needsMigration = false;
+    types = types.map(t => {
+      if (!t.hasOwnProperty('comm60') || !t.hasOwnProperty('comm90')) {
+        needsMigration = true;
+        return {
+          ...t,
+          comm60: t.comm60 || Math.floor(t.time60 * 0.1),
+          comm90: t.comm90 || Math.floor(t.time90 * 0.1)
+        };
+      }
+      return t;
+    });
+    if (needsMigration) {
+      await fsSetConfig('massageTypes', types);
+      console.log('✅ 마사지 타입 커미션 필드 마이그레이션 완료');
+    }
+    _massageTypes = types;
 
     // 기록 데이터 로드
     const recSnap = await getDocs(collection(db, 'records'));
@@ -2314,7 +2350,7 @@ function doExcelExport() {
         r.date, r.room, r.massage, r.duration,
         r.checkIn, r.checkOut, r.staff, r.payment,
         r.route||'', Number(r.amount||0),
-        Math.floor(Number(r.amount||0)*0.1),
+        getCommission(r),
         r.memo||'', r.status==='done'?'퇴실':'진행중'
       ]);
 
@@ -2340,17 +2376,17 @@ function doExcelExport() {
   if (document.getElementById('chk-daily').checked) {
     const byDate = {};
     records.forEach(r => {
-      if (!byDate[r.date]) byDate[r.date] = {total:0, count:0, 현금:0, 카드:0, 계좌이체:0, 마통:0};
+      if (!byDate[r.date]) byDate[r.date] = {total:0, count:0, comm:0, 현금:0, 카드:0, 계좌이체:0, 마통:0};
       byDate[r.date].total += Number(r.amount||0);
       byDate[r.date].count++;
+      byDate[r.date].comm += getCommission(r);
       if (byDate[r.date].hasOwnProperty(r.payment)) byDate[r.date][r.payment] += Number(r.amount||0);
     });
     const headers2 = ['날짜','건수','총매출','현금','카드','계좌이체','마통(앱)','커미션합계'];
     const rows2 = Object.entries(byDate)
       .sort(([a],[b])=>a.localeCompare(b))
       .map(([date, d]) => [
-        date, d.count, d.total, d['현금'], d['카드'], d['계좌이체'], d['마통'],
-        Math.floor(d.total*0.1)
+        date, d.count, d.total, d['현금'], d['카드'], d['계좌이체'], d['마통'], d.comm
       ]);
     // 합계행
     const sumRow = ['합계', rows2.reduce((s,r)=>s+r[1],0), rows2.reduce((s,r)=>s+r[2],0),
@@ -2365,11 +2401,12 @@ function doExcelExport() {
   // ── 시트3: 관리사별 커미션
   if (document.getElementById('chk-staff').checked) {
     const staff = DB.getStaff();
-    const headers3 = ['관리사','건수','총매출','커미션(10%)'];
+    const headers3 = ['관리사','건수','총매출','커미션'];
     const rows3 = staff.map(s => {
       const sRecs = records.filter(r=>r.staff===s.name);
       const total = sRecs.reduce((a,r)=>a+Number(r.amount||0),0);
-      return [s.name, sRecs.length, total, Math.floor(total*0.1)];
+      const comm = sRecs.reduce((sum,r)=>sum+getCommission(r),0);
+      return [s.name, sRecs.length, total, comm];
     });
     const ws3 = XLSX.utils.aoa_to_sheet([headers3, ...rows3]);
     ws3['!cols'] = [12,8,14,14].map(w=>({wch:w}));
